@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>الأطلس السياحي التفاعلي لسيناء | Sinai Interactive Tourism Atlas</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <style>
+    :root {
+      --navy: #10283f;
+      --teal: #0d9488;
+      --sand: #f3e8d0;
+      --paper: #fffdf8;
+      --ink: #1f2937;
+      --muted: #64748b;
+      --line: #dbe3e8;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; font-family: Tahoma, Arial, sans-serif; color: var(--ink);
+      background: #f3f6f7;
+    }
+    header {
+      background: linear-gradient(115deg, #10283f, #155e63);
+      color: white; padding: 22px clamp(16px, 4vw, 48px) 18px;
+      border-bottom: 5px solid #d6b56d;
+    }
+    .eyebrow { color: #d9e9e6; font-size: 12px; letter-spacing: 1px; }
+    h1 { margin: 7px 0 8px; font-size: clamp(23px, 3vw, 35px); }
+    header p { margin: 0; color: #e4eeee; line-height: 1.8; max-width: 900px; }
+    .stats {
+      display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px;
+    }
+    .stat {
+      background: #ffffff16; border: 1px solid #ffffff30; border-radius: 12px;
+      padding: 9px 13px; min-width: 120px;
+    }
+    .stat b { display: block; font-size: 18px; }
+    .stat span { color: #e4eeee; font-size: 12px; }
+    main {
+      display: grid; grid-template-columns: 310px minmax(0, 1fr);
+      gap: 16px; padding: 16px; max-width: 1600px; margin: auto;
+    }
+    aside, .map-card, .info-card {
+      background: var(--paper); border: 1px solid var(--line); border-radius: 16px;
+      box-shadow: 0 5px 18px #10283f0b;
+    }
+    aside { padding: 16px; align-self: start; }
+    h2 { margin: 0 0 12px; font-size: 17px; color: var(--navy); }
+    .field { margin-bottom: 13px; }
+    label { display: block; font-size: 13px; font-weight: bold; margin-bottom: 6px; }
+    input, select {
+      width: 100%; border: 1px solid #cbd5e1; border-radius: 9px;
+      padding: 10px; font: inherit; background: white; color: var(--ink);
+    }
+    .filters { display: grid; gap: 8px; }
+    .filter {
+      display: flex; gap: 9px; align-items: center; border: 1px solid var(--line);
+      border-radius: 10px; padding: 9px; font-size: 13px; cursor: pointer;
+      background: white;
+    }
+    .filter input { width: auto; accent-color: var(--teal); }
+    .dot { width: 11px; height: 11px; border-radius: 50%; display: inline-block; flex: 0 0 auto; }
+    button {
+      border: 0; border-radius: 9px; padding: 10px 12px; cursor: pointer;
+      font: inherit; font-weight: bold;
+    }
+    .primary { background: var(--teal); color: white; width: 100%; }
+    .secondary { background: #e7eef0; color: var(--navy); width: 100%; margin-top: 8px; }
+    .hint { color: var(--muted); font-size: 12px; line-height: 1.8; }
+    .content { min-width: 0; display: grid; gap: 14px; }
+    .map-card { padding: 10px; }
+    .map-heading { display: flex; justify-content: space-between; gap: 10px; align-items: center; padding: 4px 5px 10px; }
+    .map-heading h2 { margin: 0; }
+    .map-heading span { color: var(--muted); font-size: 12px; }
+    #map { height: min(68vh, 690px); min-height: 420px; border-radius: 12px; overflow: hidden; }
+    .bottom-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .info-card { padding: 15px; }
+    .info-card p { line-height: 1.8; margin: 7px 0; font-size: 13px; }
+    .place-list { display: grid; gap: 7px; max-height: 230px; overflow: auto; }
+    .place-item {
+      display: flex; align-items: start; gap: 9px; text-align: right;
+      width: 100%; background: #fff; border: 1px solid var(--line);
+      padding: 10px; color: var(--ink); font-weight: normal;
+    }
+    .place-item:hover { border-color: var(--teal); background: #f0fdfa; }
+    .place-item b { display: block; margin-bottom: 4px; }
+    .place-item small { color: var(--muted); line-height: 1.5; }
+    footer { text-align: center; color: var(--muted); font-size: 12px; padding: 0 16px 22px; line-height: 1.8; }
+    .leaflet-popup-content { font-family: Tahoma, Arial, sans-serif; line-height: 1.8; text-align: right; }
+    .popup-title { color: var(--navy); font-size: 15px; font-weight: bold; }
+    .popup-tag { display: inline-block; background: #e0f2f1; color: #115e59; padding: 2px 7px; border-radius: 20px; font-size: 11px; }
+    .north {
+      background: white; border: 1px solid #cbd5e1; border-radius: 8px;
+      padding: 5px 8px; font-weight: bold; color: var(--navy); text-align: center;
+    }
+    @media (max-width: 850px) {
+      main { grid-template-columns: 1fr; padding: 10px; }
+      aside { order: 1; }
+      .content { order: 2; }
+      #map { height: 58vh; min-height: 380px; }
+      .bottom-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+<header>
+  <div class="eyebrow">WEB MAPPING • LEAFLET.JS • GIS</div>
+  <h1>الأطلس السياحي التفاعلي لشبه جزيرة سيناء</h1>
+  <p>منصة خرائط ويب لاستكشاف مجموعة من المواقع السياحية الطبيعية والثقافية والدينية في شمال وجنوب سيناء، مع إمكانية البحث والتصفية وعرض معلومات كل موقع.</p>
+  <div class="stats">
+    <div class="stat"><b id="totalCount">12</b><span>موقعًا سياحيًا تجريبيًا</span></div>
+    <div class="stat"><b>4</b><span>تصنيفات سياحية</span></div>
+    <div class="stat"><b>3</b><span>أنماط خرائط أساسية</span></div>
+  </div>
+</header>
+
+<main>
+  <aside>
+    <h2>استكشاف الأطلس</h2>
+    <div class="field">
+      <label for="search">ابحثي عن موقع</label>
+      <input id="search" type="search" placeholder="مثال: سانت كاترين، دهب..." />
+    </div>
+    <div class="field">
+      <label for="baseLayer">خلفية الخريطة</label>
+      <select id="baseLayer">
+        <option value="street">خريطة الشوارع (OpenStreetMap)</option>
+        <option value="topo">خريطة تضاريس</option>
+        <option value="imagery">صور الأقمار الصناعية</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>التصنيف السياحي</label>
+      <div class="filters">
+        <label class="filter"><input type="checkbox" class="category-filter" value="شاطئية" checked /><span class="dot" style="background:#0ea5e9"></span>سياحة شاطئية</label>
+        <label class="filter"><input type="checkbox" class="category-filter" value="طبيعية ومغامرات" checked /><span class="dot" style="background:#16a34a"></span>سياحة طبيعية ومغامرات</label>
+        <label class="filter"><input type="checkbox" class="category-filter" value="دينية وثقافية" checked /><span class="dot" style="background:#a855f7"></span>سياحة دينية وثقافية</label>
+        <label class="filter"><input type="checkbox" class="category-filter" value="تاريخية" checked /><span class="dot" style="background:#ea580c"></span>سياحة تاريخية</label>
+      </div>
+    </div>
+    <button class="primary" id="showAll">إظهار كل المواقع</button>
+    <button class="secondary" id="locateMe">تحديد موقعي الحالي</button>
+    <p class="hint">ملاحظة: تحديد الموقع يتطلب السماح للمتصفح بالوصول إلى الموقع، وقد يحتاج تشغيل الصفحة عبر خادم محلي أو موقع مستضاف.</p>
+    <hr style="border:0;border-top:1px solid var(--line);margin:16px 0" />
+    <h2>عن المشروع</h2>
+    <p class="hint">يستخدم المشروع مكتبة Leaflet.js لعرض خريطة تفاعلية، وبيانات مواقع إرشادية، ونوافذ منبثقة، وطبقات خلفية قابلة للتبديل، وأدوات بحث وتصفية.</p>
+  </aside>
+
+  <section class="content">
+    <div class="map-card">
+      <div class="map-heading">
+        <h2>الخريطة السياحية</h2>
+        <span id="visibleCount">يتم عرض 12 موقعًا</span>
+      </div>
+      <div id="map" aria-label="الخريطة السياحية التفاعلية لسيناء"></div>
+    </div>
+    <div class="bottom-grid">
+      <div class="info-card">
+        <h2>قائمة المواقع</h2>
+        <div id="placeList" class="place-list"></div>
+      </div>
+      <div class="info-card">
+        <h2>كيف تستفيدي من الأطلس؟</h2>
+        <p>• اكتبي اسم المكان في خانة البحث للوصول إليه.</p>
+        <p>• اختاري نوع السياحة لعرض المواقع التابعة له فقط.</p>
+        <p>• اضغطي على العلامة لقراءة نبذة عن الموقع.</p>
+        <p>• استخدمي قائمة الطبقات للتبديل بين خريطة الشوارع والتضاريس والصور الفضائية.</p>
+        <p class="hint">المواقع والإحداثيات الواردة نموذج أولي تعليمي؛ راجعي الإحداثيات والتصنيفات ومعلومات الزيارة من مصادر رسمية قبل التسليم النهائي.</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  مشروع تعليمي في نظم المعلومات الجغرافية والاستشعار عن بُعد • تم إنشاء الواجهة باستخدام HTML وCSS وJavaScript وLeaflet.js<br />
+  خريطة الشوارع من OpenStreetMap؛ وطبقات التضاريس والصور الفضائية من مزوديها وفقًا لشروط الاستخدام. قد تتطلب بعض الطبقات اتصالًا بالإنترنت وقد تتغير إتاحتها.
+</footer>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+  // بيانات المواقع السياحية: الاسم، الإحداثيات التقريبية، التصنيف، والوصف.
+  const places = [
+    { name: "شرم الشيخ", lat: 27.9158, lng: 34.3300, category: "شاطئية", area: "جنوب سيناء", desc: "مدينة ساحلية تشتهر بالشواطئ والأنشطة البحرية والغوص ومراكز السياحة." },
+    { name: "دهب", lat: 28.5091, lng: 34.5166, category: "شاطئية", area: "جنوب سيناء", desc: "وجهة ساحلية معروفة بالغوص والأنشطة البحرية والمناطق الطبيعية المحيطة." },
+    { name: "نويبع", lat: 28.9739, lng: 34.6524, category: "شاطئية", area: "جنوب سيناء", desc: "مدينة ساحلية على خليج العقبة تتميز بالشواطئ والهدوء والمناظر الجبلية." },
+    { name: "طابا", lat: 29.4910, lng: 34.8957, category: "شاطئية", area: "جنوب سيناء", desc: "مدينة حدودية ساحلية تطل على خليج العقبة وتجاورها جبال ومواقع طبيعية." },
+    { name: "محمية رأس محمد", lat: 27.7333, lng: 34.2500, category: "طبيعية ومغامرات", area: "جنوب سيناء", desc: "محمية طبيعية معروفة بالشعاب المرجانية والتنوع البيئي والمناظر الساحلية." },
+    { name: "محمية نبق", lat: 28.1500, lng: 34.4300, category: "طبيعية ومغامرات", area: "جنوب سيناء", desc: "منطقة محمية تضم بيئات ساحلية وصحراوية وأشجار المانجروف وتنوعًا طبيعيًا." },
+    { name: "جبل موسى", lat: 28.5394, lng: 33.9750, category: "دينية وثقافية", area: "جنوب سيناء", desc: "جبل ذو أهمية دينية وثقافية، وتقصده رحلات تسلق ومشاهدة شروق الشمس." },
+    { name: "دير سانت كاترين", lat: 28.5559, lng: 33.9760, category: "دينية وثقافية", area: "جنوب سيناء", desc: "موقع ديني وتاريخي بارز في منطقة سانت كاترين، ضمن نطاق جبلي مميز." },
+    { name: "مدينة سانت كاترين", lat: 28.5619, lng: 33.9495, category: "طبيعية ومغامرات", area: "جنوب سيناء", desc: "مدينة جبلية تنطلق منها رحلات إلى المرتفعات والمواقع الطبيعية المحيطة." },
+    { name: "قلعة صلاح الدين بجزيرة فرعون", lat: 29.4630, lng: 34.8550, category: "تاريخية", area: "جنوب سيناء", desc: "أثر تاريخي على جزيرة في خليج العقبة، ويتميز بموقعه وإطلالته البحرية." },
+    { name: "العريش", lat: 31.1310, lng: 33.7984, category: "شاطئية", area: "شمال سيناء", desc: "عاصمة محافظة شمال سيناء، وتشتهر بساحل البحر المتوسط وشواطئه." },
+    { name: "تل الفرما (بيلوزيوم)", lat: 31.0425, lng: 32.5461, category: "تاريخية", area: "شمال سيناء", desc: "منطقة أثرية مرتبطة بتاريخ شرق دلتا النيل وشمال سيناء؛ تحققي من نقطة الموقع الدقيقة قبل الاستخدام الأكاديمي." }
+  ];
+
+  // تصحيح إحداثية الموقع الأخير لتكون رقمًا عشريًا صالحًا.
+  places[11].lng = 32.5050;
+
+  const colors = {
+    "شاطئية": "#0ea5e9",
+    "طبيعية ومغامرات": "#16a34a",
+    "دينية وثقافية": "#a855f7",
+    "تاريخية": "#ea580c"
+  };
+
+  const map = L.map("map", { zoomControl: true }).setView([29.0, 34.0], 7);
+  const layers = {
+    // Esri World Street Map: avoids the blocked OSM volunteer tile endpoint seen when opening locally.
+    street: L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}", {
+      maxZoom: 19, attribution: 'Tiles &copy; Esri | Map data &copy; OpenStreetMap contributors'
+    }),
+    // Esri World Topographic Map, also no API key required for this public tile endpoint.
+    topo: L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}", {
+      maxZoom: 19, attribution: 'Tiles &copy; Esri | Map data &copy; OpenStreetMap contributors'
+    }),
+    imagery: L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", {
+      maxZoom: 18, attribution: 'Tiles &copy; Esri'
+    })
+  };
+  layers.street.addTo(map);
+
+  const markerLayer = L.layerGroup().addTo(map);
+  let visiblePlaces = [...places];
+
+  function markerIcon(category) {
+    return L.divIcon({
+      className: "",
+      html: `<div style="background:${colors[category]};width:25px;height:25px;border:3px solid white;border-radius:50% 50% 50% 0;transform:rotate(-45deg);box-shadow:0 2px 6px #0005;position:relative"><span style="position:absolute;width:6px;height:6px;border-radius:50%;background:white;top:6px;left:6px"></span></div>`,
+      iconSize: [25, 31], iconAnchor: [12, 28], popupAnchor: [0, -26]
+    });
+  }
+
+  function popupHTML(place) {
+    return `<div class="popup-title">${place.name}</div>
+      <span class="popup-tag">${place.category}</span>
+      <p><b>المحافظة/النطاق:</b> ${place.area}</p>
+      <p>${place.desc}</p>
+      <small>الإحداثيات التقريبية: ${place.lat.toFixed(4)}, ${place.lng.toFixed(4)}</small>`;
+  }
+
+  function getSelectedCategories() {
+    return [...document.querySelectorAll(".category-filter:checked")].map(el => el.value);
+  }
+
+  function render() {
+    const query = document.getElementById("search").value.trim().toLowerCase();
+    const categories = getSelectedCategories();
+    visiblePlaces = places.filter(p =>
+      categories.includes(p.category) &&
+      (p.name.toLowerCase().includes(query) || p.area.toLowerCase().includes(query) || p.desc.toLowerCase().includes(query))
+    );
+
+    markerLayer.clearLayers();
+    const list = document.getElementById("placeList");
+    list.innerHTML = "";
+
+    visiblePlaces.forEach(place => {
+      const marker = L.marker([place.lat, place.lng], { icon: markerIcon(place.category) })
+        .bindPopup(popupHTML(place), { maxWidth: 260 });
+      marker.addTo(markerLayer);
+
+      const button = document.createElement("button");
+      button.className = "place-item";
+      button.innerHTML = `<span class="dot" style="background:${colors[place.category]};margin-top:5px"></span>
+        <span><b>${place.name}</b><small>${place.area} • ${place.category}</small></span>`;
+      button.addEventListener("click", () => {
+        map.setView([place.lat, place.lng], 11);
+        marker.openPopup();
+      });
+      list.appendChild(button);
+    });
+
+    document.getElementById("visibleCount").textContent = `يتم عرض ${visiblePlaces.length} من ${places.length} موقعًا`;
+    document.getElementById("totalCount").textContent = places.length;
+    if (!visiblePlaces.length) {
+      list.innerHTML = '<p class="hint">لا توجد مواقع مطابقة. جرّبي تغيير البحث أو التصنيفات.</p>';
+    }
+  }
+
+  document.getElementById("search").addEventListener("input", render);
+  document.querySelectorAll(".category-filter").forEach(el => el.addEventListener("change", render));
+  document.getElementById("baseLayer").addEventListener("change", event => {
+    Object.values(layers).forEach(layer => map.removeLayer(layer));
+    layers[event.target.value].addTo(map);
+  });
+  document.getElementById("showAll").addEventListener("click", () => {
+    document.getElementById("search").value = "";
+    document.querySelectorAll(".category-filter").forEach(el => el.checked = true);
+    render();
+    map.fitBounds(L.latLngBounds(places.map(p => [p.lat, p.lng])).pad(0.12));
+  });
+  document.getElementById("locateMe").addEventListener("click", () => {
+    if (!navigator.geolocation) {
+      alert("المتصفح لا يدعم تحديد الموقع.");
+      return;
+    }
+    navigator.geolocation.getCurrentPosition(
+      pos => {
+        const latlng = [pos.coords.latitude, pos.coords.longitude];
+        map.setView(latlng, 13);
+        L.marker(latlng).addTo(map).bindPopup("موقعك الحالي").openPopup();
+      },
+      () => alert("تعذر تحديد الموقع. تأكدي من السماح بالوصول إلى الموقع وتشغيل الصفحة عبر اتصال آمن.")
+    );
+  });
+
+  render();
+  map.fitBounds(L.latLngBounds(places.map(p => [p.lat, p.lng])).pad(0.12));
+</script>
+</body>
+</html>
